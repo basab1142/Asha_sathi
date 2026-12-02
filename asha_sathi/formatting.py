@@ -24,6 +24,7 @@ HELP_TEXT = (
     "🎤 ভিজিটের পর ভয়েস মেসেজ পাঠান — আমি খাতায় লিখে দেব।\n"
     "📅 *আজ* লিখুন — আজকের ভিজিট দেখতে।\n"
     "📒 *খাতা* লিখুন — পুরো খাতা Excel-এ পেতে।\n"
+    "🔍 *ইতিহাস <নাম>* লিখুন — পুরনো ভিজিট দেখতে।\n"
     "🗑️ *মুছে দাও* লিখুন — শেষ এন্ট্রি মুছতে।"
 )
 
@@ -31,6 +32,8 @@ RETRY_MSG = "✏️ ঠিক আছে — পুরো ভিজিটের �
 DELETE_OK = "✅ শেষ এন্ট্রি মুছে দেওয়া হল — {name}"
 DELETE_EMPTY = "কিছু মুছতে নেই।"
 RATE_LIMIT_MSG = "🙏 একটু পরে আবার পাঠান — আমি একটু ব্যস্ত।"
+HISTORY_USAGE = "কার ইতিহাস দেখবেন? লিখুন: ইতিহাস <নাম>"
+HISTORY_EMPTY = "কোনো এন্ট্রি পাইনি।"
 
 
 def bn_num(n: int | str) -> str:
@@ -61,6 +64,21 @@ def entry_summary(e: VisitEntry) -> str:
         lines.append("❓ বলা হয়নি: " + ", ".join(e.missing_info))
     lines.append("\nঠিক আছে?")
     return "\n".join(lines)
+
+
+def beneficiary_history(rows: list[dict], query: str) -> str:
+    if not rows:
+        return HISTORY_EMPTY
+    out = [f'📒 "{query}" — {bn_num(len(rows))}টি ভিজিট']
+    for r in rows:
+        vdate = date.fromisoformat(r["visit_date"])
+        vt = VisitType(r["visit_type"])
+        out.append(f"• {bn_date(vdate)} — {r['beneficiary']} — {VISIT_BN[vt]}")
+        if r.get("services_given"):
+            out.append("  দেওয়া হয়েছে: " + ", ".join(r["services_given"]))
+        if r.get("next_due"):
+            out.append("  পরের: " + bn_date(date.fromisoformat(r["next_due"])))
+    return "\n".join(out)
 
 
 def due_list(rows: list[dict], on: date) -> str:

@@ -100,6 +100,23 @@ def test_edit_by_voice_replaces_pending(monkeypatch):
     assert sent[-1][0] == "text" and "সুমিতা দাস" in sent[-1][1]
 
 
+def test_history_command(monkeypatch):
+    c, sent = setup(monkeypatch)
+    while appmod.db.delete_last_entry(CHAT) is not None:
+        pass
+    c.post("/webhook", json=voice_update(40, CHAT, "fid1"), headers=HEADERS)
+    c.post("/webhook", json=button_update(41, CHAT, "confirm"), headers=HEADERS)
+    c.post("/webhook", json=voice_update(42, CHAT, "fid2"), headers=HEADERS)
+    c.post("/webhook", json=button_update(43, CHAT, "confirm"), headers=HEADERS)
+    c.post("/webhook", json=text_update(44, CHAT, "ইতিহাস রিনা"), headers=HEADERS)
+    body = sent[-1][1]
+    assert sent[-1][0] == "text" and "২টি ভিজিট" in body and body.count("রিনা মণ্ডল") == 2
+    c.post("/webhook", json=text_update(45, CHAT, "ইতিহাস কেউ নেই"), headers=HEADERS)
+    assert "কোনো এন্ট্রি পাইনি" in sent[-1][1]
+    c.post("/webhook", json=text_update(46, CHAT, "ইতিহাস"), headers=HEADERS)
+    assert "কার ইতিহাস দেখবেন" in sent[-1][1]
+
+
 def test_rate_limit_shows_friendly_message(monkeypatch):
     c, sent = setup(monkeypatch)
 

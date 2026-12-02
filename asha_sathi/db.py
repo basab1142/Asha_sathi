@@ -101,6 +101,18 @@ def delete_last_entry(wa_id: str, db_path: str | None = None) -> dict | None:
         return {"beneficiary": row["beneficiary"], "visit_type": row["visit_type"]}
 
 
+def find_history(wa_id: str, name_substr: str, limit: int = 5,
+                 db_path: str | None = None) -> list[dict]:
+    """Return up to `limit` saved entries whose beneficiary matches `name_substr`, newest first."""
+    with connect(db_path) as c:
+        rows = c.execute(
+            "SELECT data FROM entries WHERE wa_id=? AND beneficiary LIKE ? "
+            "ORDER BY visit_date DESC, id DESC LIMIT ?",
+            (wa_id, f"%{name_substr}%", limit),
+        ).fetchall()
+        return [json.loads(r["data"]) for r in rows]
+
+
 def due_today(wa_id: str, on: date, overdue_days: int = 7, db_path: str | None = None) -> list[dict]:
     """Latest entry per beneficiary whose next_due is today or overdue (up to N days)."""
     lo = (on - timedelta(days=overdue_days)).isoformat()

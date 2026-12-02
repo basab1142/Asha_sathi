@@ -77,3 +77,17 @@ def test_delete_last_entry(tmp_path):
     remaining = db.delete_last_entry(wa, db_path=p)
     assert remaining and remaining["beneficiary"] == "রিনা মণ্ডল"
     assert db.delete_last_entry(wa, db_path=p) is None
+
+
+def test_find_history(tmp_path):
+    p = str(tmp_path / "t.db")
+    wa = "919800000000"
+    for d in ("2026-11-25", "2026-12-08", "2026-12-15"):
+        db.save_entry(wa, VisitEntry.model_validate({**GOOD, "visit_date": d}), db_path=p)
+    db.save_entry(wa, VisitEntry.model_validate({**GOOD, "beneficiary": "সুমিতা দাস"}), db_path=p)
+    rows = db.find_history(wa, "রিনা", db_path=p)
+    assert [r["visit_date"] for r in rows] == ["2026-12-15", "2026-12-08", "2026-11-25"]
+    assert all(r["beneficiary"] == "রিনা মণ্ডল" for r in rows)
+    assert db.find_history(wa, "কেউ নেই", db_path=p) == []
+    assert db.find_history("other-user", "রিনা", db_path=p) == []
+    assert "১৫ ডিসেম্বর" in formatting.beneficiary_history(rows, "রিনা")

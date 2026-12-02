@@ -29,6 +29,7 @@ CMD_REGISTER = {"খাতা", "khata", "register", "excel"}
 CMD_HELP = {"hi", "hello", "help", "হ্যালো", "নমস্কার", "সাহায্য", "/start", "/help"}
 CMD_YES = {"হ্যাঁ", "হ্যা", "ha", "haan", "yes", "ok", "ঠিক আছে"}
 CMD_DELETE_LAST = {"মুছে দাও", "মুছে দিন", "undo", "delete"}
+CMD_HISTORY = {"ইতিহাস", "খোঁজ", "history"}
 BTN_OK, BTN_RETRY = "confirm", "retry"
 
 
@@ -96,6 +97,13 @@ def route(msg: dict) -> None:
             if deleted:
                 return telegram.send_text(to, formatting.DELETE_OK.format(name=deleted["beneficiary"]))
             return telegram.send_text(to, formatting.DELETE_EMPTY)
+        parts = t.split(maxsplit=1)
+        if parts and parts[0].lower() in CMD_HISTORY:
+            query = parts[1].strip() if len(parts) > 1 else ""
+            if not query:
+                return telegram.send_text(to, formatting.HISTORY_USAGE)
+            rows = db.find_history(to, query)
+            return telegram.send_text(to, formatting.beneficiary_history(rows, query))
         if key in CMD_YES:
             return on_button(to, BTN_OK)
         return on_visit_note(to, t)
