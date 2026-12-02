@@ -1,0 +1,22 @@
+# Secrets & data
+.env
+data/
+*.db
+*.xlsx
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# Audio samples (synthetic test clips may be committed via .gitkeep)
+tests/samples/audio/*
+!tests/samples/audio/.gitkeep
+
+# Claude Code / internal planning
+.claude/
+CLAUDE.md
+docs/PLAN.md
+docs/TRIAL_LOG.md
