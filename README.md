@@ -17,9 +17,14 @@ Built as a personal tool — one user, laptop + free tiers, ₹0/month. Not a pr
   (beneficiary, visit type, pregnancy month / child age, services, next due date,
   danger signs mentioned).
 - Replies with a short Bengali summary and ✅ / ✏️ buttons; saves to SQLite on ✅.
+  Tapping ✏️ lets her re-record the same visit — the next voice note replaces the pending entry.
 - `আজ` → today's due-today list. `খাতা` → exports the register as an `.xlsx`.
+- `ইতিহাস <নাম>` → last few visits for that beneficiary. `মুছে দাও` → deletes her last entry
+  (for when she taps ✅ by mistake).
 - Records danger signs verbatim and appends a fixed "ANM দিদি / স্বাস্থ্যকেন্দ্রে জানান"
   line. **It never diagnoses or gives medical advice.**
+- When the LLM free tier rate-limits, she sees a short Bengali "try again in a bit" message
+  instead of an error.
 
 ## Design constraints
 
