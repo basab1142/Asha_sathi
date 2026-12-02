@@ -6,6 +6,10 @@ structured register entry, reads it back in Bengali, and saves it to SQLite when
 
 Built as a personal tool — one user, laptop + free tiers, ₹0/month. Not a product.
 
+<p align="center">
+  <img src="images/conv1.png" alt="Example Telegram conversation: help text, a Bengali visit note being summarised, and a saved entry" width="360">
+</p>
+
 ## What it does
 
 - Accepts Bengali voice notes and text messages on Telegram.
