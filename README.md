@@ -131,22 +131,6 @@ python scripts/eval_extract.py     # field accuracy on 30 synthetic cases (targe
 When the schema changes, update together: `schemas.py`, `prompts/extract_bn.md`,
 `formatting.py`, `db.py` export columns, and `tests/samples/cases.jsonl`.
 
-## Troubleshooting
+## License
 
-- **403 on every webhook POST** → `TG_WEBHOOK_SECRET` in `.env` doesn't match the value
-  passed to `setWebhook`. Re-run `setWebhook`.
-- **Bot ignores your messages** → your Telegram id isn't in `ALLOWED_TG_IDS`. Check via
-  `@userinfobot` and update `.env`.
-- **`getWebhookInfo` shows `last_error_message`** → ngrok tunnel is down, or the uvicorn
-  process isn't running on the port ngrok points at.
-- **Gemini 404 "model not found"** → the free-tier flash model name changes periodically.
-  Check https://ai.google.dev/gemini-api/docs/models and update `GEMINI_MODEL` in `.env`.
-- **Gemini 503 UNAVAILABLE during extraction** → transient overload. The eval script
-  retries automatically; the live bot will show a Bengali "try again" message.
-
-## Status
-
-- Extraction (text → `VisitEntry`): tested on 30 synthetic cases, ≥ 90% field accuracy.
-- Telegram round-trip (text + voice): live.
-- SQLite save, `আজ` due-list, `খাতা` Excel export: wired.
-- Local Bengali ASR (IndicConformer): deferred — Gemini for now.
+MIT — see [`LICENSE`](LICENSE).
