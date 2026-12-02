@@ -104,6 +104,31 @@ Bengali help text. Send a voice note describing a visit; tap ✅ to save.
 
 Full setup walkthrough: [`docs/TELEGRAM_SETUP.md`](docs/TELEGRAM_SETUP.md).
 
+## Restarting (daily use)
+
+After the first-time setup above, starting the bot again just takes two terminals — the
+webhook stays registered with Telegram until you change the URL or call `deleteWebhook`.
+
+```bash
+# Terminal 1 — activate venv, then start the app
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+uvicorn asha_sathi.app:app --port 8000
+```
+
+```bash
+# Terminal 2 — same static domain as before
+ngrok http --domain=<your-domain>.ngrok-free.app 8000
+```
+
+Sanity-check it's live:
+```bash
+curl https://<your-domain>.ngrok-free.app/health          # → {"ok":true}
+curl "https://api.telegram.org/bot<TG_BOT_TOKEN>/getWebhookInfo"
+```
+
+Only re-run `setWebhook` if the ngrok domain changed or `getWebhookInfo` shows a
+`last_error_message`.
+
 ## Project layout
 
 ```
