@@ -70,3 +70,42 @@ def test_duplicate_and_stranger_ignored(monkeypatch):
     c.post("/webhook", json=text_update(3, CHAT, "hi"), headers=HEADERS)
     c.post("/webhook", json=text_update(4, "999999999", "hi"), headers=HEADERS)
     assert len(sent) == 1
+
+
+def test_delete_last_command(monkeypatch):
+    c, sent = setup(monkeypatch)
+    while appmod.db.delete_last_entry(CHAT) is not None:
+        pass  # strip leftover rows from earlier tests (shared test DB)
+    c.post("/webhook", json=voice_update(10, CHAT, "fid1"), headers=HEADERS)
+    c.post("/webhook", json=button_update(11, CHAT, "confirm"), headers=HEADERS)
+    c.post("/webhook", json=text_update(12, CHAT, "মুছে দাও"), headers=HEADERS)
+    assert sent[-1][0] == "text" and "মুছে দেওয়া হল" in sent[-1][1]
+    c.post("/webhook", json=text_update(13, CHAT, "মুছে দাও"), headers=HEADERS)
+    assert "কিছু মুছতে নেই" in sent[-1][1]
+
+
+def test_edit_by_voice_replaces_pending(monkeypatch):
+    c, sent = setup(monkeypatch)
+    entries = iter([
+        ENTRY,
+        ENTRY.model_copy(update={"beneficiary": "সুমিতা দাস"}),
+    ])
+    monkeypatch.setattr(appmod.extract, "extract", lambda t: next(entries))
+    c.post("/webhook", json=voice_update(20, CHAT, "fid1"), headers=HEADERS)
+    c.post("/webhook", json=button_update(21, CHAT, "retry"), headers=HEADERS)
+    assert "পুরো ভিজিটের কথা আবার বলুন" in sent[-1][1]
+    c.post("/webhook", json=voice_update(22, CHAT, "fid2"), headers=HEADERS)
+    assert sent[-1][0] == "buttons" and "সুমিতা দাস" in sent[-1][1]
+    c.post("/webhook", json=button_update(23, CHAT, "confirm"), headers=HEADERS)
+    assert sent[-1][0] == "text" and "সুমিতা দাস" in sent[-1][1]
+
+
+def test_rate_limit_shows_friendly_message(monkeypatch):
+    c, sent = setup(monkeypatch)
+
+    def boom(_t):
+        raise appmod.llm.RateLimitError("429 RESOURCE_EXHAUSTED")
+
+    monkeypatch.setattr(appmod.extract, "extract", boom)
+    c.post("/webhook", json=text_update(30, CHAT, "রিনা মণ্ডল, সাত মাসের পোয়াতি"), headers=HEADERS)
+    assert sent[-1][0] == "text" and "একটু পরে আবার পাঠান" in sent[-1][1]

@@ -88,6 +88,19 @@ def save_entry(wa_id: str, e: VisitEntry, db_path: str | None = None) -> int:
         return int(cur.lastrowid)
 
 
+def delete_last_entry(wa_id: str, db_path: str | None = None) -> dict | None:
+    """Delete this user's most recent saved entry. Returns {beneficiary, visit_type} or None."""
+    with connect(db_path) as c:
+        row = c.execute(
+            "SELECT id, beneficiary, visit_type FROM entries WHERE wa_id=? ORDER BY id DESC LIMIT 1",
+            (wa_id,),
+        ).fetchone()
+        if not row:
+            return None
+        c.execute("DELETE FROM entries WHERE id=?", (row["id"],))
+        return {"beneficiary": row["beneficiary"], "visit_type": row["visit_type"]}
+
+
 def due_today(wa_id: str, on: date, overdue_days: int = 7, db_path: str | None = None) -> list[dict]:
     """Latest entry per beneficiary whose next_due is today or overdue (up to N days)."""
     lo = (on - timedelta(days=overdue_days)).isoformat()

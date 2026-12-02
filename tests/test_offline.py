@@ -63,3 +63,17 @@ def test_mark_seen_dedup(tmp_path):
     p = str(tmp_path / "t.db")
     assert db.mark_seen("u1", db_path=p) is True
     assert db.mark_seen("u1", db_path=p) is False
+
+
+def test_delete_last_entry(tmp_path):
+    p = str(tmp_path / "t.db")
+    wa = "919800000000"
+    e1 = VisitEntry.model_validate(GOOD)
+    e2 = e1.model_copy(update={"beneficiary": "সুমিতা দাস"})
+    db.save_entry(wa, e1, db_path=p)
+    db.save_entry(wa, e2, db_path=p)
+    deleted = db.delete_last_entry(wa, db_path=p)
+    assert deleted and deleted["beneficiary"] == "সুমিতা দাস"
+    remaining = db.delete_last_entry(wa, db_path=p)
+    assert remaining and remaining["beneficiary"] == "রিনা মণ্ডল"
+    assert db.delete_last_entry(wa, db_path=p) is None

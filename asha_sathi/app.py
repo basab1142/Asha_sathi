@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Header, Request, Response
 
-from . import asr, db, extract, formatting, telegram
+from . import asr, db, extract, formatting, llm, telegram
 from .config import settings, today
 
 log = logging.getLogger("asha_sathi")
@@ -28,6 +28,7 @@ CMD_TODAY = {"আজ", "aaj", "aj", "today"}
 CMD_REGISTER = {"খাতা", "khata", "register", "excel"}
 CMD_HELP = {"hi", "hello", "help", "হ্যালো", "নমস্কার", "সাহায্য", "/start", "/help"}
 CMD_YES = {"হ্যাঁ", "হ্যা", "ha", "haan", "yes", "ok", "ঠিক আছে"}
+CMD_DELETE_LAST = {"মুছে দাও", "মুছে দিন", "undo", "delete"}
 BTN_OK, BTN_RETRY = "confirm", "retry"
 
 
@@ -59,6 +60,9 @@ def handle(msg: dict) -> None:
     to = msg["from"]
     try:
         route(msg)
+    except llm.RateLimitError:
+        log.warning("Rate limited on type=%s", msg["type"])
+        telegram.send_text(to, formatting.RATE_LIMIT_MSG)
     except Exception:
         log.exception("Failed handling message type=%s", msg["type"])
         telegram.send_text(to, "😔 বুঝতে পারিনি। আবার একটু ধীরে বলে পাঠান।")
@@ -87,6 +91,11 @@ def route(msg: dict) -> None:
             return send_register(to)
         if key in CMD_HELP:
             return telegram.send_text(to, formatting.HELP_TEXT)
+        if key in CMD_DELETE_LAST:
+            deleted = db.delete_last_entry(to)
+            if deleted:
+                return telegram.send_text(to, formatting.DELETE_OK.format(name=deleted["beneficiary"]))
+            return telegram.send_text(to, formatting.DELETE_EMPTY)
         if key in CMD_YES:
             return on_button(to, BTN_OK)
         return on_visit_note(to, t)
@@ -107,7 +116,7 @@ def on_button(to: str, button_id: str) -> None:
         db.save_entry(to, entry)
         telegram.send_text(to, f"✅ খাতায় লেখা হল — {entry.beneficiary}")
     elif button_id == BTN_RETRY:
-        telegram.send_text(to, "ঠিক আছে, আবার ভয়েস মেসেজ পাঠান। 🎤")
+        telegram.send_text(to, formatting.RETRY_MSG)
     else:
         telegram.send_text(to, "কোনো লেখা বাকি নেই। নতুন ভয়েস মেসেজ পাঠান। 🎤")
 
